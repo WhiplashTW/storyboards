@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Storyboard Builder</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e7e9ee; --muted:#9aa3b2; --accent:#6c8cff; --accent2:#3ddc97;
+    --chip:#242a36; --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  a{color:var(--accent)}
+  .wrap{max-width:920px;margin:0 auto;padding:0 18px 80px}
+
+  /* Toolbar */
+  .toolbar{
+    position:sticky;top:0;z-index:50;background:rgba(15,17,21,.92);
+    backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 18px;margin-bottom:8px;
+  }
+  .toolbar .grow{flex:1}
+  .brand{font-weight:700;letter-spacing:.2px;margin-right:6px}
+  .brand small{color:var(--muted);font-weight:500}
+  select,button,input,textarea{font-family:inherit}
+  button{
+    background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;
+  }
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#0b1020}
+  button.good{background:var(--accent2);border-color:var(--accent2);color:#06231a}
+  button.ghost{background:transparent}
+  button.danger{color:var(--danger);border-color:#4a2730}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:8px 10px;border-radius:9px;font-size:13px;font-weight:600}
+
+  /* Flow bar */
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 22px;color:var(--muted);font-size:12.5px}
+  .flow .step{background:var(--chip);border:1px solid var(--line);padding:5px 10px;border-radius:20px;white-space:nowrap}
+  .flow .arrow{opacity:.5}
+
+  /* Title */
+  .titlewrap{margin:8px 0 26px}
+  .titlewrap input{
+    width:100%;font-size:26px;font-weight:800;background:transparent;border:none;
+    color:var(--text);padding:6px 2px;border-bottom:2px solid var(--line);
+  }
+  .titlewrap input:focus{outline:none;border-color:var(--accent)}
+
+  /* Sections */
+  .section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 6px;margin-bottom:18px}
+  .section > h2{
+    margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--accent);
+    display:flex;align-items:center;gap:8px;
+  }
+  .section > .hint{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;letter-spacing:.3px}
+  .field textarea,.field input[type=text]{
+    width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+    color:var(--text);padding:10px 11px;font-size:14px;resize:vertical;
+  }
+  .field textarea:focus,.field input[type=text]:focus{outline:none;border-color:var(--accent)}
+  .field textarea{min-height:46px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+
+  .checks .check{display:flex;align-items:flex-start;gap:9px;margin-bottom:9px;font-size:14px}
+  .checks input[type=checkbox]{margin-top:3px;width:16px;height:16px;accent-color:var(--accent2)}
+
+  /* Scenes */
+  .scene{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:14px}
+  .scene .schead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .scene .schead .num{background:var(--accent);color:#0b1020;font-weight:800;border-radius:7px;padding:2px 9px;font-size:12px}
+  .scene .schead input{flex:1;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--text);font-weight:700;font-size:15px;padding:3px 2px}
+  .scene .schead input:focus{outline:none;border-color:var(--accent)}
+  .scene .schead .mini{padding:4px 8px;font-size:12px}
+  .addscene{width:100%;border-style:dashed;padding:12px;color:var(--muted)}
+
+  .footnote{color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:680px;width:100%;padding:20px;max-height:88vh;overflow:auto}
+  .modal h3{margin:0 0 6px}
+  .modal p{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .modal textarea{width:100%;min-height:240px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  .modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent2);color:#06231a;font-weight:700;padding:10px 18px;border-radius:10px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
+
+  /* Print */
+  @media print{
+    @page{margin:16mm}
+    body{background:#fff;color:#000}
+    .toolbar,.flow,.addscene,.scene .schead .mini,.no-print,.footnote{display:none !important}
+    .wrap{max-width:none;padding:0}
+    .section{border:none;background:none;padding:0;margin:0 0 18px;break-inside:avoid}
+    .section>h2{color:#000;border-bottom:2px solid #000;padding-bottom:3px}
+    .section>.hint{display:none}
+    .titlewrap input{color:#000;border:none;font-size:28px}
+    .field label{color:#333}
+    .field textarea,.field input[type=text]{border:none;background:none;color:#000;padding:0;font-size:13.5px;min-height:0;resize:none}
+    .scene{border:1px solid #bbb;background:none;break-inside:avoid}
+    .scene .schead input{color:#000;border:none}
+    .scene .schead .num{background:#000;color:#fff}
+    .checks input[type=checkbox]{-webkit-appearance:auto}
+    textarea{height:auto !important;overflow:visible}
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="brand">🎬 Storyboard Builder <small>v1</small></span>
+  <select id="projSelect" title="Saved storyboards"></select>
+  <button id="btnNew" class="ghost">＋ New</button>
+  <button id="btnSave" class="good">💾 Save</button>
+  <button id="btnDup" class="ghost" title="Duplicate this storyboard">Duplicate</button>
+  <button id="btnDel" class="danger ghost" title="Delete this storyboard">Delete</button>
+  <span class="grow"></span>
+  <button id="btnImport" class="ghost" title="Paste a storyboard Claude wrote for you">⬇ Import</button>
+  <button id="btnCopy" class="ghost">📋 Copy text</button>
+  <button id="btnPrint" class="primary">🖨 Export PDF</button>
+</div>
+
+<div class="wrap">
+  <div class="flow no-print">
+    <span class="step">💡 Idea</span><span class="arrow">→</span>
+    <span class="step">📋 Brief</span><span class="arrow">→</span>
+    <span class="step">🗺 Blueprint</span><span class="arrow">→</span>
+    <span class="step">🎥 Film</span><span class="arrow">→</span>
+    <span class="step">✂️ Edit</span><span class="arrow">→</span>
+    <span class="step">✅ Review</span><span class="arrow">→</span>
+    <span class="step">🚀 Publish</span>
+  </div>
+
+  <div class="titlewrap">
+    <input id="f_title" type="text" placeholder="Untitled storyboard — give your video a working title">
+  </div>
+
+  <!-- BRIEF -->
+  <div class="section">
+    <h2>📋 Content Brief</h2>
+    <p class="hint">The why before the what. What this video needs to accomplish.</p>
+    <div class="grid2">
+      <div class="field"><label>Goal</label><textarea id="f_goal" placeholder="What should this video achieve?"></textarea></div>
+      <div class="field"><label>Audience</label><textarea id="f_audience" placeholder="Who is it for?"></textarea></div>
+      <div class="field"><label>Key message</label><textarea id="f_message" placeholder="The one thing they should remember"></textarea></div>
+      <div class="field"><label>Call to action</label><textarea id="f_cta" placeholder="What do you want them to do next?"></textarea></div>
+    </div>
+  </div>
+
+  <!-- BLUEPRINT -->
+  <div class="section">
+    <h2>🗺 Content Blueprint</h2>
+    <p class="hint">The text storyboard — scene by scene, focused on <em>how it's done</em>, not just visuals.</p>
+    <div class="field"><label>Hook (first 3 seconds)</label><textarea id="f_hook" placeholder="How you grab attention immediately"></textarea></div>
+    <div id="scenes"></div>
+    <button class="addscene" id="btnAddScene">＋ Add scene</button>
+  </div>
+
+  <!-- PRODUCTION -->
+  <div class="section">
+    <h2>🎥 Production</h2>
+    <p class="hint">Film according to the blueprint.</p>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="c_film"> Film according to the blueprint</label>
+      <label class="check"><input type="checkbox" id="c_shots"> Capture all planned shots</label>
+    </div>
+    <div class="field"><label>Production notes</label><textarea id="f_prodnotes" placeholder="Locations, gear, schedule, who's involved…"></textarea></div>
+  </div>
+
+  <!-- EDITING -->
+  <div class="section">
+    <h2>✂️ Editing</h2>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="c_assemble"> Assemble the video</label>
+      <label class="check"><input type="checkbox" id="c_polish"> Add music, captions, graphics, and branding</label>
+    </div>
+    <div class="field"><label>Editing notes</label><textarea id="f_editnotes" placeholder="Music direction, caption style, graphics, branding…"></textarea></div>
+  </div>
+
+  <!-- REVIEW -->
+  <div class="section">
+    <h2>✅ Review</h2>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="c_brief"> Check against the original brief</label>
+      <label class="check"><input type="checkbox" id="c_revise"> Request revisions if needed</label>
+    </div>
+    <div class="field"><label>Review notes</label><textarea id="f_reviewnotes" placeholder="Feedback, revision requests, sign-off…"></textarea></div>
+  </div>
+
+  <!-- PUBLISH -->
+  <div class="section">
+    <h2>🚀 Publish</h2>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="c_upload"> Upload</label>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Title</label><textarea id="f_pubtitle" placeholder="Final published title"></textarea></div>
+      <div class="field"><label>Thumbnail</label><textarea id="f_thumb" placeholder="Thumbnail concept"></textarea></div>
+      <div class="field"><label>Description</label><textarea id="f_desc" placeholder="Description copy"></textarea></div>
+      <div class="field"><label>Schedule</label><textarea id="f_schedule" placeholder="Publish date / time / platform"></textarea></div>
+    </div>
+  </div>
+
+  <div class="footnote">Saved automatically in this browser • Storyboard Builder</div>
+</div>
+
+<!-- Import modal -->
+<div class="modal-bg" id="importBg">
+  <div class="modal">
+    <h3>⬇ Import a storyboard</h3>
+    <p>Ask Claude to draft a storyboard, copy what it gives you, and paste it below. It’ll fill out every field for you.</p>
+    <textarea id="importText" placeholder="Paste the storyboard text here…"></textarea>
+    <div class="row">
+      <button class="ghost" onclick="closeImport()">Cancel</button>
+      <button class="primary" onclick="doImport()">Fill the form</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const FIELDS = ['title','goal','audience','message','cta','hook','prodnotes','editnotes','reviewnotes','pubtitle','thumb','desc','schedule'];
+const CHECKS = ['c_film','c_shots','c_assemble','c_polish','c_brief','c_revise','c_upload'];
+const STORE = 'storyboards_v1';
+let current = null; // current project id
+
+/* ---------- scenes ---------- */
+function sceneEl(data={}){
+  const d = document.createElement('div');
+  d.className='scene';
+  d.innerHTML = `
+    <div class="schead">
+      <span class="num"></span>
+      <input class="s_name" type="text" placeholder="Scene name / setting">
+      <button class="mini ghost s_up" title="Move up">↑</button>
+      <button class="mini ghost s_down" title="Move down">↓</button>
+      <button class="mini danger ghost s_del" title="Remove">✕</button>
+    </div>
+    <div class="field"><label>Dialogue / voiceover prompt</label><textarea class="s_dialogue" placeholder="What's said or narrated"></textarea></div>
+    <div class="field"><label>Visual idea</label><textarea class="s_visual" placeholder="What we see on screen"></textarea></div>
+    <div class="field"><label>B-roll notes</label><textarea class="s_broll" placeholder="Supporting shots, cutaways, overlays"></textarea></div>`;
+  d.querySelector('.s_name').value = data.name||'';
+  d.querySelector('.s_dialogue').value = data.dialogue||'';
+  d.querySelector('.s_visual').value = data.visual||'';
+  d.querySelector('.s_broll').value = data.broll||'';
+  d.querySelectorAll('textarea,input').forEach(i=>i.addEventListener('input',autosave));
+  d.querySelector('.s_del').onclick=()=>{d.remove();renumber();autosave();};
+  d.querySelector('.s_up').onclick=()=>{const p=d.previousElementSibling;if(p)d.parentNode.insertBefore(d,p);renumber();autosave();};
+  d.querySelector('.s_down').onclick=()=>{const n=d.nextElementSibling;if(n)d.parentNode.insertBefore(n,d);renumber();autosave();};
+  return d;
+}
+function renumber(){[...$('scenes').children].forEach((s,i)=>s.querySelector('.num').textContent='Scene '+(i+1));}
+function addScene(data){$('scenes').appendChild(sceneEl(data));renumber();}
+function getScenes(){return [...$('scenes').children].map(s=>({
+  name:s.querySelector('.s_name').value, dialogue:s.querySelector('.s_dialogue').value,
+  visual:s.querySelector('.s_visual').value, broll:s.querySelector('.s_broll').value }));}
+
+/* ---------- state ---------- */
+function collect(){
+  const o={scenes:getScenes(),checks:{}};
+  FIELDS.forEach(f=>o[f]=$('f_'+f).value);
+  CHECKS.forEach(c=>o.checks[c]=$(c).checked);
+  return o;
+}
+function apply(o){
+  FIELDS.forEach(f=>$('f_'+f).value=o[f]||'');
+  CHECKS.forEach(c=>$(c).checked=!!(o.checks&&o.checks[c]));
+  $('scenes').innerHTML='';
+  (o.scenes&&o.scenes.length?o.scenes:[{}]).forEach(addScene);
+}
+
+/* ---------- persistence ---------- */
+function db(){try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(e){return {}}}
+function saveDb(d){localStorage.setItem(STORE,JSON.stringify(d));}
+function refreshSelect(){
+  const d=db(),sel=$('projSelect');sel.innerHTML='';
+  const items=Object.entries(d).sort((a,b)=>(b[1].updated||0)-(a[1].updated||0));
+  if(!items.length){const o=document.createElement('option');o.textContent='(no saved storyboards)';o.value='';sel.appendChild(o);}
+  items.forEach(([id,p])=>{const o=document.createElement('option');o.value=id;o.textContent=p.title||'Untitled';sel.appendChild(o);});
+  if(current)sel.value=current;
+}
+function autosave(){ // live save to current slot + working draft
+  localStorage.setItem('storyboards_draft',JSON.stringify(collect()));
+  if(current){const d=db();if(d[current]){d[current].data=collect();d[current].title=$('f_title').value||'Untitled';d[current].updated=stamp();saveDb(d);refreshSelect();}}
+}
+let _ord=0; function stamp(){return ++_ord + (Object.keys(db()).length*0);} // monotonic-ish without Date
+function saveAsNew(){
+  const d=db(); const id='sb_'+(Object.keys(d).length+1)+'_'+(_ord++);
+  d[id]={title:$('f_title').value||'Untitled',data:collect(),updated:stamp()};
+  saveDb(d);current=id;refreshSelect();toast('Saved');
+}
+function doSave(){ if(current && db()[current]){autosave();toast('Saved');} else saveAsNew(); }
+
+/* ---------- markdown export/import ---------- */
+function md(){
+  const o=collect();const L=[];
+  L.push('# '+(o.title||'Untitled storyboard'),'');
+  L.push('## Content Brief');
+  L.push('- **Goal:** '+o.goal);
+  L.push('- **Audience:** '+o.audience);
+  L.push('- **Key message:** '+o.message);
+  L.push('- **Call to action:** '+o.cta,'');
+  L.push('## Content Blueprint');
+  L.push('**Hook:** '+o.hook,'');
+  o.scenes.forEach((s,i)=>{
+    L.push('### Scene '+(i+1)+(s.name?' — '+s.name:''));
+    L.push('- **Dialogue:** '+s.dialogue);
+    L.push('- **Visual:** '+s.visual);
+    L.push('- **B-roll:** '+s.broll,'');
+  });
+  const ck=o.checks;
+  L.push('## Production');
+  L.push('- ['+(ck.c_film?'x':' ')+'] Film according to the blueprint');
+  L.push('- ['+(ck.c_shots?'x':' ')+'] Capture all planned shots');
+  if(o.prodnotes)L.push('Notes: '+o.prodnotes);L.push('');
+  L.push('## Editing');
+  L.push('- ['+(ck.c_assemble?'x':' ')+'] Assemble the video');
+  L.push('- ['+(ck.c_polish?'x':' ')+'] Add music, captions, graphics, and branding');
+  if(o.editnotes)L.push('Notes: '+o.editnotes);L.push('');
+  L.push('## Review');
+  L.push('- ['+(ck.c_brief?'x':' ')+'] Check against the original brief');
+  L.push('- ['+(ck.c_revise?'x':' ')+'] Request revisions if needed');
+  if(o.reviewnotes)L.push('Notes: '+o.reviewnotes);L.push('');
+  L.push('## Publish');
+  L.push('- ['+(ck.c_upload?'x':' ')+'] Upload');
+  L.push('- **Title:** '+o.pubtitle);
+  L.push('- **Thumbnail:** '+o.thumb);
+  L.push('- **Description:** '+o.desc);
+  L.push('- **Schedule:** '+o.schedule);
+  return L.join('\n');
+}
+function val(line){ // grab text after first colon
+  const i=line.indexOf(':');return i<0?'':line.slice(i+1).replace(/\*+/g,'').trim();
+}
+function parseMd(text){
+  const o={scenes:[],checks:{}};FIELDS.forEach(f=>o[f]='');
+  const lines=text.split(/\r?\n/);let sec='',scene=null;
+  const push=()=>{if(scene){o.scenes.push(scene);scene=null;}};
+  for(let raw of lines){
+    const l=raw.trim();if(!l)continue;
+    const low=l.toLowerCase();
+    if(l.startsWith('# ')&&!l.startsWith('## ')){o.title=l.slice(2).replace(/\*+/g,'').trim();continue;}
+    if(l.startsWith('## ')){push();sec=low.replace('## ','');continue;}
+    if(l.startsWith('### ')){push();let n=l.slice(4);const dash=n.indexOf('—')>=0?n.indexOf('—'):n.indexOf(' - ');scene={name:(dash>=0?n.slice(dash+1):'').replace(/^[—-]/,'').trim(),dialogue:'',visual:'',broll:''};continue;}
+    const isCheck=/^[-*]\s*\[(x| )\]/i.test(l), checked=/\[x\]/i.test(l);
+    // checks
+    if(isCheck){
+      if(low.includes('film according'))o.checks.c_film=checked;
+      else if(low.includes('capture all'))o.checks.c_shots=checked;
+      else if(low.includes('assemble'))o.checks.c_assemble=checked;
+      else if(low.includes('music, captions')||low.includes('captions'))o.checks.c_polish=checked;
+      else if(low.includes('original brief')||low.includes('against the'))o.checks.c_brief=checked;
+      else if(low.includes('revision'))o.checks.c_revise=checked;
+      else if(low.includes('upload'))o.checks.c_upload=checked;
+    }
+    if(low.includes('**hook')||low.startsWith('hook:')){o.hook=val(l);continue;}
+    if(scene){
+      if(low.includes('**dialogue')||low.startsWith('- dialogue')){scene.dialogue=val(l);continue;}
+      if(low.includes('**visual')){scene.visual=val(l);continue;}
+      if(low.includes('**b-roll')||low.includes('**broll')){scene.broll=val(l);continue;}
+      continue;
+    }
+    // brief
+    if(low.includes('**goal'))o.goal=val(l);
+    else if(low.includes('**audience'))o.audience=val(l);
+    else if(low.includes('**key message')||low.includes('**message'))o.message=val(l);
+    else if(low.includes('**call to action')||low.includes('**cta'))o.cta=val(l);
+    else if(low.includes('**title'))o.pubtitle=val(l);
+    else if(low.includes('**thumbnail'))o.thumb=val(l);
+    else if(low.includes('**description'))o.desc=val(l);
+    else if(low.includes('**schedule'))o.schedule=val(l);
+    else if(low.startsWith('notes:')){
+      const v=val(l);
+      if(sec.includes('production'))o.prodnotes=v;
+      else if(sec.includes('editing'))o.editnotes=v;
+      else if(sec.includes('review'))o.reviewnotes=v;
+    }
+  }
+  push();
+  return o;
+}
+
+/* ---------- ui actions ---------- */
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
+function openImport(){$('importText').value='';$('importBg').classList.add('show');}
+function closeImport(){$('importBg').classList.remove('show');}
+function doImport(){const t=$('importText').value.trim();if(!t){closeImport();return;}apply(parseMd(t));closeImport();saveAsNew();toast('Imported');}
+window.closeImport=closeImport;window.doImport=doImport;
+
+/* ---------- init ---------- */
+FIELDS.forEach(f=>$('f_'+f).addEventListener('input',autosave));
+CHECKS.forEach(c=>$(c).addEventListener('change',autosave));
+$('btnAddScene').onclick=()=>{addScene({});autosave();};
+$('btnNew').onclick=()=>{apply({scenes:[{}]});current=null;refreshSelect();toast('New storyboard');};
+$('btnSave').onclick=doSave;
+$('btnDup').onclick=()=>{saveAsNew();toast('Duplicated');};
+$('btnDel').onclick=()=>{if(current&&confirm('Delete this storyboard?')){const d=db();delete d[current];saveDb(d);current=null;apply({scenes:[{}]});refreshSelect();toast('Deleted');}};
+$('projSelect').onchange=e=>{const id=e.target.value;if(!id)return;const d=db();if(d[id]){current=id;apply(d[id].data);}};
+$('btnPrint').onclick=()=>window.print();
+$('btnImport').onclick=openImport;
+$('btnCopy').onclick=()=>{navigator.clipboard.writeText(md()).then(()=>toast('Copied to clipboard')).catch(()=>{const t=$('importText');openImport();$('importText').value=md();$('importBg').querySelector('h3').textContent='Copy this text';});};
+
+// load most recent or draft
+(function(){
+  const d=db();const ids=Object.entries(d).sort((a,b)=>(b[1].updated||0)-(a[1].updated||0));
+  if(ids.length){current=ids[0][0];apply(ids[0][1].data);}
+  else{const draft=localStorage.getItem('storyboards_draft');apply(draft?JSON.parse(draft):{scenes:[{}]});}
+  refreshSelect();
+})();
+</script>
+</body>
+</html>
